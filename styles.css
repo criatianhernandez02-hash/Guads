@@ -1,4 +1,4 @@
-/* Cinematic template: dark, photo-led, scroll-driven walk-up. Colours come from content.json. */
+/* Cinematic template: dark, photo-led walk-up that plays once on the first scroll. Colours come from content.json. */
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 body {
@@ -50,8 +50,8 @@ img { max-width: 100%; display: block; }
 
 body:has(.demo-banner) .site-header { top: 32px; }
 
-/* The scene */
-.scene { height: 230vh; position: relative; }
+/* The scene: the stage stays pinned for half a screen of scrolling while the walk-in plays (about 1.5 s, site.js) */
+.scene { height: 150vh; position: relative; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #000; }
 .shot {
   position: absolute; left: 50%; top: 50%;
@@ -90,7 +90,6 @@ body:has(.demo-banner) .site-header { top: 32px; }
 .highlights { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
 .highlight { padding: 44px 32px; border-left: 1px solid var(--line); }
 .highlight:first-child { border-left: 0; padding-left: 0; }
-.highlight-num { font-size: 13px; font-weight: 600; color: var(--second); letter-spacing: .1em; }
 .highlight h3 { font: 600 1.3rem Inter, sans-serif; margin: 10px 0 8px; }
 .highlight p { color: var(--muted); margin: 0; font-size: 15.5px; }
 .highlight-link { display: inline-block; margin-top: 14px; font-weight: 600; font-size: 15px; color: var(--accent); text-decoration: none; border-bottom: 2px solid currentColor; padding-bottom: 2px; }
@@ -190,7 +189,8 @@ address { font-style: normal; font-size: 1.15rem; line-height: 1.8; margin-botto
   .scene { height: auto; }
   .stage { position: relative; }
   .reveal { opacity: 1; transform: none; transition: none; }
-  .scroll-cue, .enter, .film, .skip-film { display: none; }
+  .scroll-cue, .enter, .skip-film { display: none; }
+  .film { transition: none; }
 }
 
 @media (max-width: 820px) {

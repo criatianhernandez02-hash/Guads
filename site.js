@@ -65,9 +65,16 @@
   text.textContent = 'Closed';
 })();
 
-// The walk-up. Scroll progress through .scene drives either
-//  - a film: a frame sequence drawn to a canvas (content.json "film"), or
+// The walk-up. It plays by itself, once: the first scroll, swipe, tap or key down the page starts it, and it runs
+// through in about 1.5 s (PLAY_MS) whatever the visitor does next. It is drawn either as
+//  - a film: a frame sequence drawn to a canvas (window.SITE_FILM), or
 //  - a fallback push-in on the still photo toward the front door.
+// It ends on the same picture as before: the film's last frame, the dark wash and "Pásale." Scrolling is never
+// held back: the stage stays pinned for a short stretch (.scene in styles.css) while the film plays, and the page
+// carries on. If the stage is already out of view when something asks for the film (a link to #menu, a restored
+// scroll position), it goes straight to the end. Frames that are not in after 3 s (WAIT_MS) also go to the end.
+// Reduced motion: no film; the room's last frame is shown under the title (on a phone, as the still video
+// picture). Phones otherwise keep their video loop, as before.
 (function () {
   var scene = document.querySelector('.scene');
   var shot = document.getElementById('shot');
@@ -77,6 +84,7 @@
   var enter = document.getElementById('enter');
   var cue = document.getElementById('scroll-cue');
   var header = document.getElementById('site-header');
+  var skip = document.getElementById('skip-film');
   var canvas = document.getElementById('film');
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var phone = window.matchMedia('(max-width: 820px)').matches;
@@ -86,30 +94,63 @@
     var playing = loop.play();
     if (playing && playing.catch) playing.catch(function () {});
   }
-  var film = !still && !phone && window.SITE_FILM && canvas && canvas.getContext ? window.SITE_FILM : null;
-  var ticking = false, frames = [], ctx = null, lastDrawn = -1;
+  var PLAY_MS = 1500, WAIT_MS = 3000;
+  var film = !phone && window.SITE_FILM && canvas && canvas.getContext ? window.SITE_FILM : null;
+  var frames = [], ctx = null, lastDrawn = -1, ready = false;
+  var state = 'idle', t0 = 0, raf = 0, wait = 0, touchY = null;
 
   function clamp(v) { return Math.max(0, Math.min(1, v)); }
   function span(p, a, b) { return clamp((p - a) / (b - a)); }
   function ease(t) { return t * t * (3 - 2 * t); }
+  function src(i) { var c = window.SITE_FILM; return c.dir + '/f' + ('00' + (i + 1)).slice(-3) + '.' + c.ext; }
+
+  if (phone) {
+    // reduced motion on a phone: the loop stays still, on the room's last frame instead of the door
+    if (still && loop && window.SITE_FILM) loop.poster = src(window.SITE_FILM.count - 1);
+    header.classList.add('is-solid');
+    return;
+  }
 
   if (film) {
     document.body.classList.add('has-film');
     ctx = canvas.getContext('2d');
-    var dir = (window.innerWidth <= 820 && film.dir_small) ? film.dir_small : film.dir;
-    var loaded = 0;
-    for (var i = 0; i < film.count; i++) {
-      (function (i) {
-        var img = new Image();
-        img.decoding = 'async';
-        img.onload = function () {
-          loaded++;
-          if (loaded === film.count) { canvas.classList.add('is-ready'); lastDrawn = -1; frame(); }
-        };
-        img.src = dir + '/f' + ('00' + (i + 1)).slice(-3) + '.' + film.ext;
-        frames[i] = img;
-      })(i);
+    var last = film.count - 1;
+    if (still) {
+      // reduced motion: only the last frame, shown at once under the title
+      var end = new Image();
+      end.decoding = 'async';
+      end.onload = function () { sizeCanvas(); draw(last); canvas.classList.add('is-ready'); };
+      end.src = src(last);
+      frames[last] = end;
+    } else {
+      var loaded = 0;
+      for (var i = 0; i < film.count; i++) {
+        (function (i) {
+          var img = new Image();
+          img.decoding = 'async';
+          img.onload = function () {
+            loaded++;
+            if (loaded === film.count) {
+              ready = true;
+              canvas.classList.add('is-ready');
+              lastDrawn = -1;
+              draw(state === 'ended' ? last : 0);
+              if (state === 'waiting') play();
+            }
+          };
+          img.src = src(i);
+          frames[i] = img;
+        })(i);
+      }
     }
+  } else {
+    ready = true;
+  }
+
+  if (still) {
+    header.classList.add('is-solid');
+    window.addEventListener('resize', function () { sizeCanvas(); if (film) draw(film.count - 1); });
+    return;
   }
 
   function sizeCanvas() {
@@ -131,40 +172,78 @@
     lastDrawn = idx;
   }
 
-  function frame() {
-    ticking = false;
-    var total = scene.offsetHeight - window.innerHeight;
-    var p = total > 0 ? clamp((window.scrollY - scene.offsetTop) / total) : 1;
-    header.classList.toggle('is-solid', p >= 1);
-    var skip = document.getElementById('skip-film');
-    if (skip) skip.classList.toggle('is-on', p > 0.1 && p < 0.9);
-    if (still || phone) return;
-
+  // p runs 0 to 1 over PLAY_MS: the title lifts away, the camera walks to the door, the wash, then "Pásale."
+  function render(p) {
     if (film) {
-      draw(Math.round(span(p, 0.04, 0.8) * (film.count - 1)));
-      wash.style.opacity = (0.55 * ease(span(p, 0.78, 0.92))).toFixed(3);
+      draw(Math.round(span(p, 0.02, 0.84) * (film.count - 1)));
+      wash.style.opacity = (0.55 * ease(span(p, 0.8, 0.94))).toFixed(3);
     } else {
       var push = ease(span(p, 0, 0.78));
       shot.style.transform = 'scale(' + (1 + push * push * 8).toFixed(4) + ')';
       wash.style.opacity = ease(span(p, 0.5, 0.8)).toFixed(3);
     }
-
     var out = span(p, 0, 0.16);
     title.style.opacity = (1 - out).toFixed(3);
     title.style.transform = 'translateY(' + (-60 * out).toFixed(1) + 'px)';
     title.style.pointerEvents = out > 0.6 ? 'none' : '';
     if (cue) cue.style.opacity = (0.8 * (1 - span(p, 0, 0.08))).toFixed(3);
-
-    var word = span(p, film ? 0.82 : 0.72, film ? 0.95 : 0.9);
+    var word = span(p, film ? 0.84 : 0.72, film ? 1 : 0.9);
     enter.style.opacity = word.toFixed(3);
     enter.style.transform = 'scale(' + (0.92 + 0.08 * word).toFixed(4) + ')';
   }
 
-  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', function () { sizeCanvas(); onScroll(); });
+  function inView() { return scene.getBoundingClientRect().bottom > window.innerHeight * 0.5; }
+
+  function finish() {
+    cancelAnimationFrame(raf);
+    clearTimeout(wait);
+    state = 'ended';
+    render(1);
+    if (skip) skip.classList.remove('is-on');
+    header.classList.add('is-solid');
+  }
+  function tick(now) {
+    var p = (now - t0) / PLAY_MS;
+    if (p >= 1) return finish();
+    render(p);
+    raf = requestAnimationFrame(tick);
+  }
+  function play() {
+    clearTimeout(wait);
+    if (!inView()) return finish();
+    state = 'playing';
+    if (skip) skip.classList.add('is-on');
+    t0 = performance.now();
+    raf = requestAnimationFrame(tick);
+  }
+  function go() {
+    if (state !== 'idle') return;
+    if (!inView()) return finish();
+    state = 'waiting';
+    if (ready) return play();
+    wait = setTimeout(function () { if (state === 'waiting') finish(); }, WAIT_MS);
+  }
+
+  window.addEventListener('wheel', function (ev) { if (ev.deltaY > 0) go(); }, { passive: true });
+  window.addEventListener('scroll', function () {
+    if (state === 'idle' && window.scrollY > 0) go();
+    // past the stage the header is solid, as before, even while the film is still finishing
+    if (scene.getBoundingClientRect().bottom <= window.innerHeight) header.classList.add('is-solid');
+  }, { passive: true });
+  window.addEventListener('touchstart', function (ev) { touchY = ev.touches.length === 1 ? ev.touches[0].clientY : null; }, { passive: true });
+  window.addEventListener('touchmove', function (ev) { if (touchY !== null && ev.touches.length === 1 && touchY - ev.touches[0].clientY > 8) go(); }, { passive: true });
+  scene.addEventListener('pointerdown', function (ev) { if (!(ev.target.closest && ev.target.closest('a, button'))) go(); });
+  window.addEventListener('keydown', function (ev) {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    var k = ev.key, field = ev.target.closest && ev.target.closest('input, textarea, select, button, [contenteditable]');
+    if (k === 'ArrowDown' || k === 'PageDown' || k === 'End' || (k === ' ' && !ev.shiftKey && !field)) go();
+  });
+  window.addEventListener('resize', function () {
+    sizeCanvas();
+    if (state === 'ended') render(1); else if (ready && film) draw(0);
+  });
   sizeCanvas();
-  frame();
+  if (window.scrollY > 0) go();
 })();
 
 // Fade sections in as they arrive
