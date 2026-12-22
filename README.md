@@ -19,6 +19,7 @@ customers posted, and no customer's permission is on file: an open point for the
 | `walkin-poster.webp`, `walkin-loop.mp4` | The phone's first screen: a still, then the video loop |
 | `f001.webp` to `f061.webp` | The 61 frames of the walk-in film (desktop only) |
 | `menu-*-240.webp` / `menu-*.jpg` | Dish photos: small ones in the list / large ones in the pop-up |
+| `anton-*`, `inter-*`, `yellowtail-*` | The three fonts and their licences, kept here so the page loads nothing from Google |
 | `tacos-*`, `aggie-taco-*`, `taps-wall.webp`, `guads-logo-160.webp`, `guads-icon.png` | Section photos, logo, tab icon |
 
 Not loaded by the page, kept as full-quality originals: `hero-dusk-1376.jpg`, `walkin-poster.jpg`, `tacos-tray.jpg`,

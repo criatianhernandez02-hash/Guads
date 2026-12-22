@@ -1,4 +1,8 @@
 /* Cinematic template: dark, photo-led walk-up that plays once on the first scroll. Colours come from content.json. */
+/* The fonts live in this folder, so no visit is reported to Google. Licences: the *-OFL.txt files. */
+@font-face { font-family: "Anton"; src: url("anton-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Yellowtail"; src: url("yellowtail-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 body {
@@ -161,7 +165,6 @@ body:has(.demo-banner) .site-header { top: 32px; }
 .meats-label { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
 .meats-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 8px; }
 .meats-list li { font-size: 14px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; }
-.meats-note { margin-top: 10px; }
 .meats:has(.meats-list:empty) { display: none; }
 .lightbox { border: 0; padding: 0; background: transparent; max-width: min(92vw, 560px); color: #fff; }
 .lightbox::backdrop { background: rgb(0 0 0 / .92); }
