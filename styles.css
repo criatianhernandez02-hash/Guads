@@ -59,6 +59,7 @@ body:has(.demo-banner) .site-header { top: 32px; }
   width: max(100vw, 100svh * var(--ar-w) / var(--ar-h)); aspect-ratio: var(--ar-w) / var(--ar-h);
   translate: -50% -50%; will-change: transform;
 }
+.shot picture { display: contents; }
 .shot img { width: 100%; height: 100%; object-fit: cover; }
 .film { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .4s ease; }
 .film.is-ready { opacity: 1; }
@@ -106,7 +107,7 @@ body:has(.demo-banner) .site-header { top: 32px; }
 .highlight-link { display: inline-block; margin-top: 14px; font-weight: 600; font-size: 15px; color: var(--accent); text-decoration: none; border-bottom: 2px solid currentColor; padding-bottom: 2px; }
 .highlight-link::after { content: " \2192"; }
 
-.highlight img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; margin-bottom: 22px; }
+.highlight img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; margin-bottom: 22px; }
 .band-note { margin: 0; padding: 0 0 28px; font-size: 13px; }
 .band-note:empty { display: none; }
 
@@ -193,7 +194,12 @@ address { font-style: normal; font-size: 1.15rem; line-height: 1.8; margin-botto
 .site-footer { padding: 40px 0; font-size: 15px; border-top: 1px solid var(--line); }
 .footer-row { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; color: var(--muted); }
 .footer-row img { height: 72px; width: auto; }
+.footer-note { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 28px auto 0; text-align: center; }
 .mobile-bar { display: none; }
+
+/* The full banner sentence needs about 790px. Below that it was cut off with an ellipsis, so smaller screens get
+   the short form on one line and the footer carries the whole sentence. */
+@media (max-width: 900px) { .demo-more { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
