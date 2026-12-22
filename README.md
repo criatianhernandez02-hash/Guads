@@ -1,15 +1,20 @@
 # Guads Tacos & Beer: concept website
 
 A concept redesign made by Web Studio to show the owner. It is **not** the restaurant's live site.
-Menu and prices were copied from their Toast ordering page on 2026-09-19. Photos and the walk-in film are
-AI re-creations based on real photos of the place and its food, and will be replaced with the restaurant's own.
+Menu and prices were copied from their Toast ordering page on 2026-09-19. The pictures and the
+walk-in film are AI-generated, based on photos of the place and its food, and will be replaced with the restaurant's own.
+
+**Labels and claims (2026-12-22, after the legal and access audit).** Every AI picture and film has its own "AI-generated" line
+beside it: keep it if a picture is moved or added. The page makes no halal, vegan, "most ordered", pickup-time or rating claim:
+those spaces say the owner's own words go there (search the page for `PLACEHOLDER`). The food pictures started from photos
+customers posted, and no customer's permission is on file: an open point for the owners. `noindex` stays until a signed client goes live.
 
 ## What is in here
 | File or folder | What it is |
 |---|---|
 | `index.html` | The whole page |
 | `styles.css` | The look |
-| `site.js` | Menu tabs, open-now badge, the walk-in film (plays once on the first scroll), photo pop-ups |
+| `site.js` | Menu tabs, open-now badge, the walk-in film (plays once on the first scroll), photo pop-ups, the phone film's pause button |
 | `hero-dusk-*.webp` | The dusk photo, three sizes (wider screens only) |
 | `walkin-poster.webp`, `walkin-loop.mp4` | The phone's first screen: a still, then the video loop |
 | `f001.webp` to `f061.webp` | The 61 frames of the walk-in film (desktop only) |

@@ -22,12 +22,18 @@
   });
 })();
 
-// "Open now" badge and today's row, from the visitor's clock
+// "Open now" badge and today's row, on Davis time whatever the visitor's own clock says
 (function () {
   var hours = window.SITE_HOURS || [];
   var names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  var now = new Date();
-  var today = names[now.getDay()];
+  var now = new Date(), day = now.getDay(), cur = now.getHours() * 60 + now.getMinutes();
+  try {
+    var at = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(now).forEach(function (p) { at[p.type] = p.value; });
+    if (names.indexOf(at.weekday) > -1) { day = names.indexOf(at.weekday); cur = +at.hour * 60 + +at.minute; }
+  } catch (e) { /* very old browser: keep the visitor's clock */ }
+  var today = names[day];
 
   var row = document.querySelector('.hours tr[data-day="' + today + '"]');
   if (row) row.classList.add('is-today');
@@ -44,7 +50,6 @@
   var h = entry(today);
   if (!status || !h) return;
 
-  var cur = now.getHours() * 60 + now.getMinutes();
   if (!h.closed && cur >= mins(h.open) && cur < mins(h.close)) {
     status.classList.add('is-open');
     text.textContent = 'Open now · until ' + pretty(h.close);
@@ -56,7 +61,7 @@
     return;
   }
   for (var i = 1; i <= 7; i++) {
-    var next = entry(names[(now.getDay() + i) % 7]);
+    var next = entry(names[(day + i) % 7]);
     if (next && !next.closed) {
       text.textContent = 'Closed · opens ' + (i === 1 ? 'tomorrow' : next.day) + ' ' + pretty(next.open);
       return;
@@ -93,6 +98,23 @@
     loop.src = loop.getAttribute('data-src');
     var playing = loop.play();
     if (playing && playing.catch) playing.catch(function () {});
+    // The loop has no end, so it gets a pause button. The button follows the film, also when the phone refuses to autoplay.
+    var toggle = document.getElementById('film-toggle');
+    if (toggle) {
+      var sync = function () {
+        toggle.classList.toggle('is-paused', loop.paused);
+        toggle.setAttribute('aria-label', loop.paused ? 'Play the film' : 'Pause the film');
+      };
+      loop.addEventListener('play', sync);
+      loop.addEventListener('pause', sync);
+      toggle.addEventListener('click', function () {
+        if (!loop.paused) return loop.pause();
+        var again = loop.play();
+        if (again && again.catch) again.catch(function () {});
+      });
+      toggle.hidden = false;
+      sync();
+    }
   }
   var PLAY_MS = 1500, WAIT_MS = 3000;
   var film = !phone && window.SITE_FILM && canvas && canvas.getContext ? window.SITE_FILM : null;
@@ -265,7 +287,8 @@
     var btn = ev.target.closest && ev.target.closest('.dish-photo');
     if (btn) {
       img.src = btn.getAttribute('data-full');
-      img.alt = cap.textContent = btn.querySelector('img').alt;
+      img.alt = btn.querySelector('img').alt;
+      cap.textContent = img.alt.replace(/, AI-generated image$/, '');  // the line under the name says it in full
       box.showModal();
     } else if (ev.target === box) {
       box.close();
